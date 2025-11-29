@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Schedule Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #FDFcf8;
+            --card-bg: #FFF5F0; /* The cream/peach tint from your image */
+            --border-color: #C0A090;
+            --text-color: #333;
+            --accent-pink: #E8A0A0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        /* --- LEFT SIDE: THE FORM --- */
+        .editor-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+            height: 90vh;
+            overflow-y: auto;
+        }
+
+        .editor-panel h2 { margin-top: 0; color: #444; }
+
+        .form-group { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .form-group label { display: block; font-size: 0.8rem; color: #666; margin-bottom: 5px; }
+        .row-inputs { display: flex; gap: 5px; margin-bottom: 5px; }
+        
+        input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 100%;
+            font-family: inherit;
+        }
+        
+        input[name="time"] { flex: 1; }
+        input[name="icon"] { width: 40px; text-align: center; }
+        input[name="task"] { flex: 2; }
+        input[name="duration"] { flex: 1; }
+
+        button.action-btn {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+            margin-top: 10px;
+            font-size: 1rem;
+        }
+        button.action-btn:hover { background-color: #555; }
+        button.download-btn { background-color: #27ae60; margin-top: 20px; }
+
+        /* --- RIGHT SIDE: THE PREVIEW (MATCHING YOUR IMAGE) --- */
+        .preview-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: center;
+        }
+
+        #schedule-capture {
+            background-color: var(--card-bg);
+            padding: 40px 30px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 5px; /* Slight rounding like the image */
+            color: var(--text-color);
+            position: relative;
+        }
+
+        /* Header Styling */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header-icon {
+            font-size: 40px;
+            color: #777;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .title-top {
+            font-size: 28px;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.1;
+            color: #333;
+        }
+        
+        .title-bottom {
+            font-size: 28px;
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.1;
+            color: #333;
+            display: inline-block;
+            border-bottom: 4px solid var(--accent-pink);
+            padding-bottom: 5px;
+        }
+
+        /* Table Styling */
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden; /* For rounded corners on table */
+        }
+
+        .schedule-table th {
+            text-align: center;
+            font-weight: 600;
+            padding: 12px 5px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+        }
+
+        .schedule-table td {
+            padding: 12px 10px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            vertical-align: middle;
+        }
+
+        .col-time { width: 25%; text-align: center; white-space: nowrap; font-weight: 500; }
+        .col-task { width: 50%; }
+        .col-duration { width: 25%; text-align: center; }
+
+        /* Task styling */
+        .task-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .task-icon { font-size: 1.4rem; }
+        .task-name { font-weight: 500; line-height: 1.2; }
+
+        /* Footer */
+        .footer-total {
+            margin-top: 25px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #444;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .footer-line {
+            height: 2px;
+            width: 30px;
+            background-color: #999;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="editor-panel">
+        <h2>✏️ Edit Schedule</h2>
+        
+        <div class="form-group">
+            <label>Title Line 1</label>
+            <input type="text" id="inputTitleTop" value="DAILY STUDY">
+            <label style="margin-top:5px;">Title Line 2</label>
+            <input type="text" id="inputTitleBot" value="TIMETABLE">
+        </div>
+
+        <div id="rows-container">
+            </div>
+
+        <div class="form-group">
+            <label>Total Hours Text</label>
+            <input type="text" id="inputTotal" value="Total Dedicated Self-Study Hours: 6.25 hours">
+        </div>
+
+        <button class="action-btn" onclick="renderSchedule()">🔄 Update Preview</button>
+        <button class="action-btn download-btn" onclick="downloadImage()">⬇️ Download Image</button>
+    </div>
+
+    <div class="preview-container">
+        <div id="schedule-capture">
+            
+            <div class="header">
+                <span class="header-icon">📝</span> <div class="title-top" id="displayTitleTop">DAILY STUDY</div>
+                <div class="title-bottom" id="displayTitleBot">TIMETABLE</div>
+            </div>
+
+            <table class="schedule-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Task</th>
+                        <th>Focus / Duration</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    </tbody>
+            </table>
+
+            <div class="footer-total">
+                <span class="footer-line"></span>
+                <span id="displayTotal">Total Dedicated Self-Study Hours: 6.25 hours</span>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Initial Data - Matches your "Thursday" Request exactly
+        const initialData = [
+            { time: "7:00 – 8:00", icon: "👟", task: "Walking", dur: "1 hour" },
+            { time: "8:00 – 8:20", icon: "🚿", task: "Cool Down + Freshen", dur: "20 min" },
+            { time: "8:20 – 10:50", icon: "🧠", task: "Deep Study Block", dur: "2.5 hours" },
+            { time: "10:50 – 11:30", icon: "🍽️", task: "Breakfast + Chores", dur: "40 min" },
+            { time: "11:30 – 12:45", icon: "💡", task: "Study Block (Medium)", dur: "1 hr 15 min" },
+            { time: "12:45 – 1:10", icon: "🛀", task: "Shower", dur: "25 min" },
+            { time: "1:10 – 2:00", icon: "🥗", task: "Lunch + small break", dur: "50 min" },
+            { time: "2:00 – 3:30", icon: "📚", task: "Study Block (Light / PYQs)", dur: "1.5 hours" },
+            { time: "3:30 – 4:00", icon: "☕", task: "Break", dur: "30 min" },
+            { time: "4:00 – 5:00", icon: "✍️", task: "Revision / Practice", dur: "1 hour" },
+            { time: "5:00 – 5:40", icon: "🧘", task: "Rest + evening routine", dur: "40 min" },
+            { time: "6:00 – 7:45", icon: "🧑‍🏫", task: "Tuition", dur: "1 hr 45 min" },
+            { time: "7:45 – 8:30", icon: "👨‍👩‍👧", task: "Dinner + family", dur: "45 min" },
+            { time: "8:30 – 9:15", icon: "📝", task: "Review + Plan next day", dur: "45 min" },
+            { time: "9:15 – 9:45", icon: "🌙", task: "Quick refresh / quiet time", dur: "30 min" },
+            { time: "10:00", icon: "🛌", task: "Lights Off", dur: "---" }
+        ];
+
+        // Function to Create Input Fields
+        function createInputs() {
+            const container = document.getElementById('rows-container');
+            container.innerHTML = ''; // Clear existing
+
+            initialData.forEach((row, index) => {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `
+                    <div class="row-inputs">
+                        <input type="text" name="time" placeholder="Time" value="${row.time}">
+                        <input type="text" name="icon" placeholder="Emoji" value="${row.icon}">
+                    </div>
+                    <div class="row-inputs">
+                        <input type="text" name="task" placeholder="Task Name" value="${row.task}">
+                        <input type="text" name="duration" placeholder="Duration" value="${row.dur}">
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            renderSchedule(); // Render immediately on load
+        }
+
+        // Function to Read Inputs and Render the Preview
+        function renderSchedule() {
+            // Update Titles
+            document.getElementById('displayTitleTop').innerText = document.getElementById('inputTitleTop').value;
+            document.getElementById('displayTitleBot').innerText = document.getElementById('inputTitleBot').value;
+            document.getElementById('displayTotal').innerText = document.getElementById('inputTotal').value;
+
+            // Update Table
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = ''; // Clear current table
+
+            const inputGroups = document.querySelectorAll('#rows-container .form-group');
+            
+            inputGroups.forEach(group => {
+                const time = group.querySelector('input[name="time"]').value;
+                const icon = group.querySelector('input[name="icon"]').value;
+                const task = group.querySelector('input[name="task"]').value;
+                const dur = group.querySelector('input[name="duration"]').value;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="col-time">${time}</td>
+                    <td class="col-task">
+                        <div class="task-content">
+                            <span class="task-icon">${icon}</span>
+                            <span class="task-name">${task}</span>
+                        </div>
+                    </td>
+                    <td class="col-duration">${dur}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Function to Download the HTML as an Image
+        function downloadImage() {
+            const element = document.getElementById("schedule-capture");
+            
+            // Use html2canvas library
+            html2canvas(element, {
+                scale: 2, // High resolution
+                backgroundColor: "#FFF5F0" // Ensure background color is captured
+            }).then(canvas => {
+                // Create a fake link to trigger download
+                const link = document.createElement('a');
+                link.download = 'my-study-schedule.png';
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+            });
+        }
+
+        // Initialize on page load
+        window.onload = createInputs;
+
+    </script>
+</body>
+</html>
